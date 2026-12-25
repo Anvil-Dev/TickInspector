@@ -1,0 +1,17 @@
+{
+  "rolling_gate.category.tick_inspector": "TickInspector",
+  "tick_inspector.rolling_gate.rule.command_profile": "/profile Command",
+  "tick_inspector.rolling_gate.rule.command_profile.desc": "Permission level for Carpet-style /profile health and /profile entities commands.",
+  "tick_inspector.rolling_gate.rule.command_life_time": "/lifetime Command",
+  "tick_inspector.rolling_gate.rule.command_life_time.desc": "Permission level for Carpet TIS-style /lifetime entity lifetime tracking command.",
+  "tick_inspector.rolling_gate.rule.command_tick_warp": "/tickwarp Command",
+  "tick_inspector.rolling_gate.rule.command_tick_warp.desc": "Permission level for /tickwarp convenience alias wrapping vanilla /tick sprint.",
+  "tick_inspector.rolling_gate.rule.tile_tick_limit": "Tile Tick Limit",
+  "tick_inspector.rolling_gate.rule.tile_tick_limit.desc": "Maximum number of scheduled block/fluid ticks processed per server tick.",
+  "tick_inspector.rolling_gate.rule.yeet_idle_mspt": "Yeet Idle MSPT",
+  "tick_inspector.rolling_gate.rule.yeet_idle_mspt.desc": "Report 0 MSPT in synced metrics when no players are online.",
+  "tick_inspector.rolling_gate.rule.tick_freeze_deep": "Deep Tick Freeze",
+  "tick_inspector.rolling_gate.rule.tick_freeze_deep.desc": "Skip full ServerLevel ticking (including timers/block entities) while the server is tick-frozen.",
+  "tick_inspector.rolling_gate.rule.sync_server_mspt_metrics_data": "Sync Server MSPT Metrics",
+  "tick_inspector.rolling_gate.rule.sync_server_mspt_metrics_data.desc": "Broadcast server MSPT/TPS and tick-rate state to connected clients once per second."
+}

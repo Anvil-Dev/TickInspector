@@ -1,0 +1,17 @@
+{
+  "rolling_gate.category.tick_inspector": "TickInspector 刻与性能分析",
+  "tick_inspector.rolling_gate.rule.command_profile": "/profile 性能分析命令",
+  "tick_inspector.rolling_gate.rule.command_profile.desc": "控制 Carpet 风格 /profile health 与 /profile entities 命令的使用权限。",
+  "tick_inspector.rolling_gate.rule.command_life_time": "/lifetime 实体生命周期追踪命令",
+  "tick_inspector.rolling_gate.rule.command_life_time.desc": "控制 Carpet TIS 风格 /lifetime 实体生命周期追踪命令的使用权限。",
+  "tick_inspector.rolling_gate.rule.command_tick_warp": "/tickwarp 刻加速别名命令",
+  "tick_inspector.rolling_gate.rule.command_tick_warp.desc": "控制封装原版 /tick sprint 的 /tickwarp 快捷命令权限。",
+  "tick_inspector.rolling_gate.rule.tile_tick_limit": "计划刻上限",
+  "tick_inspector.rolling_gate.rule.tile_tick_limit.desc": "每个游戏刻最多处理的计划方块刻/流体刻数量。",
+  "tick_inspector.rolling_gate.rule.yeet_idle_mspt": "空闲 MSPT 归零",
+  "tick_inspector.rolling_gate.rule.yeet_idle_mspt.desc": "服务器无玩家在线时在同步指标中将 MSPT 报告为 0。",
+  "tick_inspector.rolling_gate.rule.tick_freeze_deep": "深度刻冻结",
+  "tick_inspector.rolling_gate.rule.tick_freeze_deep.desc": "在服务器处于刻冻结状态时跳过完整维度刻更新。",
+  "tick_inspector.rolling_gate.rule.sync_server_mspt_metrics_data": "同步服务端 MSPT 指标",
+  "tick_inspector.rolling_gate.rule.sync_server_mspt_metrics_data.desc": "每秒向已连接客户端广播服务端 MSPT、TPS 与刻状态。"
+}
