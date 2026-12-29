@@ -32,6 +32,8 @@ public final class LifeTimeTracker {
     private static boolean realtimeMode = false;
     private static long startTick = 0L;
     private static long startTimeMs = 0L;
+    private static long endTick = 0L;
+    private static long endTimeMs = 0L;
     private static long currentTick = 0L;
 
     private static final Set<Identifier> FILTERED_TYPES = new HashSet<>();
@@ -56,13 +58,19 @@ public final class LifeTimeTracker {
         startTick = serverTick;
         currentTick = serverTick;
         startTimeMs = System.currentTimeMillis();
+        endTick = 0L;
+        endTimeMs = 0L;
         SPAWN_TICKS.clear();
         DEATH_OR_DESPAWN_REASON.clear();
         STATS.clear();
     }
 
     public static void stop() {
-        tracking = false;
+        if (tracking) {
+            tracking = false;
+            endTick = currentTick;
+            endTimeMs = System.currentTimeMillis();
+        }
     }
 
     public static void setFilter(@NotNull Identifier entityTypeId) {
@@ -103,7 +111,7 @@ public final class LifeTimeTracker {
 
     public static void onMobDespawn(@NotNull MobDespawnEvent event) {
         if (!tracking || event.getEntity().level().isClientSide()) return;
-        if (event.getResult() == MobDespawnEvent.Result.ALLOW || event.getResult() == MobDespawnEvent.Result.DEFAULT) {
+        if (event.getResult() == MobDespawnEvent.Result.ALLOW) {
             DEATH_OR_DESPAWN_REASON.put(event.getEntity().getUUID(), "despawn");
         }
     }
@@ -124,7 +132,7 @@ public final class LifeTimeTracker {
         } else {
             removalReason = "removed";
         }
-        long lifetime = spawnTick != null ? Math.max(0L, currentTick - spawnTick) : 0L;
+        Long lifetime = spawnTick != null ? Math.max(0L, currentTick - spawnTick) : null;
         STATS.computeIfAbsent(typeId, ignored -> new EntityStats()).recordRemoval(removalReason, lifetime);
     }
 
@@ -201,16 +209,25 @@ public final class LifeTimeTracker {
     }
 
     private static double getElapsedHours() {
+        if (startTimeMs == 0L) {
+            return 0.0;
+        }
         if (realtimeMode) {
-            long elapsedMs = Math.max(1L, System.currentTimeMillis() - startTimeMs);
+            long end = tracking ? System.currentTimeMillis() : endTimeMs;
+            long elapsedMs = Math.max(1L, end - startTimeMs);
             return elapsedMs / 3_600_000.0;
         }
-        long elapsedTicks = Math.max(1L, currentTick - startTick);
+        long end = tracking ? currentTick : endTick;
+        long elapsedTicks = Math.max(1L, end - startTick);
         return elapsedTicks / 72_000.0;
     }
 
     public static void onServerStopped(@NotNull ServerStoppedEvent event) {
         tracking = false;
+        startTick = 0L;
+        startTimeMs = 0L;
+        endTick = 0L;
+        endTimeMs = 0L;
         SPAWN_TICKS.clear();
         DEATH_OR_DESPAWN_REASON.clear();
         STATS.clear();
@@ -219,6 +236,7 @@ public final class LifeTimeTracker {
     private static final class EntityStats {
         long totalSpawns = 0L;
         long totalRemovals = 0L;
+        long lifetimeSamples = 0L;
         long totalLifetimeTicks = 0L;
         long minLifetime = Long.MAX_VALUE;
         long maxLifetime = 0L;
@@ -230,16 +248,19 @@ public final class LifeTimeTracker {
             spawnReasons.merge(reason, 1L, Long::sum);
         }
 
-        void recordRemoval(String reason, long lifetime) {
+        void recordRemoval(String reason, @Nullable Long lifetime) {
             totalRemovals++;
             removalReasons.merge(reason, 1L, Long::sum);
-            totalLifetimeTicks += lifetime;
-            if (lifetime < minLifetime) minLifetime = lifetime;
-            if (lifetime > maxLifetime) maxLifetime = lifetime;
+            if (lifetime != null) {
+                lifetimeSamples++;
+                totalLifetimeTicks += lifetime;
+                if (lifetime < minLifetime) minLifetime = lifetime;
+                if (lifetime > maxLifetime) maxLifetime = lifetime;
+            }
         }
 
         double avgLifetime() {
-            return totalRemovals == 0L ? 0.0 : (double) totalLifetimeTicks / totalRemovals;
+            return lifetimeSamples == 0L ? 0.0 : (double) totalLifetimeTicks / lifetimeSamples;
         }
     }
 }

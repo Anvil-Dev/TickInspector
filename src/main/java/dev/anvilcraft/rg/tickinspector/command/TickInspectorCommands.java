@@ -1,6 +1,7 @@
 package dev.anvilcraft.rg.tickinspector.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.anvilcraft.rg.api.RGValidator;
 import dev.anvilcraft.rg.tickinspector.TickInspectorServerRules;
 import dev.anvilcraft.rg.tickinspector.lifetime.LifeTimeTracker;
@@ -8,8 +9,11 @@ import dev.anvilcraft.rg.tickinspector.profiler.TickProfiler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
-import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.ServerTickRateManager;
@@ -20,6 +24,11 @@ import org.jetbrains.annotations.NotNull;
  * Registers `/profile`, `/lifetime`, and `/tickwarp` commands governed by RollingGate rules.
  */
 public final class TickInspectorCommands {
+    private static final SuggestionProvider<CommandSourceStack> ENTITY_TYPE_SUGGESTIONS =
+        SuggestionProviders.serverOnly((server, ctx, builder) ->
+            SuggestionContext.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), builder)
+        );
+
     private TickInspectorCommands() {
     }
 
@@ -90,35 +99,37 @@ public final class TickInspectorCommands {
                         ctx.getSource().sendSuccess(() -> Component.literal("Cleared all lifetime filters.").withStyle(ChatFormatting.YELLOW), false);
                         return 1;
                     }))
-                    .then(Commands.argument("entity_type", StringArgument.string())
+                    .then(Commands.argument("entity_type", IdentifierArgument.id())
+                        .suggests(ENTITY_TYPE_SUGGESTIONS)
                         .then(Commands.literal("set").executes(ctx -> {
-                            Identifier id = parseEntityId(StringArgument.getString(ctx, "entity_type"));
+                            Identifier id = IdentifierArgument.getId(ctx, "entity_type");
                             LifeTimeTracker.setFilter(id);
                             ctx.getSource().sendSuccess(() -> Component.literal("Added lifetime filter: " + id).withStyle(ChatFormatting.GREEN), false);
                             return 1;
                         }))
                         .then(Commands.literal("clear").executes(ctx -> {
-                            Identifier id = parseEntityId(StringArgument.getString(ctx, "entity_type"));
+                            Identifier id = IdentifierArgument.getId(ctx, "entity_type");
                             LifeTimeTracker.clearFilter(id);
                             ctx.getSource().sendSuccess(() -> Component.literal("Removed lifetime filter: " + id).withStyle(ChatFormatting.YELLOW), false);
                             return 1;
                         }))))
-                .then(Commands.argument("entity_type", StringArgument.string())
+                .then(Commands.argument("entity_type", IdentifierArgument.id())
+                    .suggests(ENTITY_TYPE_SUGGESTIONS)
                     .executes(ctx -> {
-                        Identifier id = parseEntityId(StringArgument.getString(ctx, "entity_type"));
+                        Identifier id = IdentifierArgument.getId(ctx, "entity_type");
                         LifeTimeTracker.printDetail(ctx.getSource(), id, null);
                         return 1;
                     })
                     .then(Commands.literal("spawning").executes(ctx -> {
-                        LifeTimeTracker.printDetail(ctx.getSource(), parseEntityId(StringArgument.getString(ctx, "entity_type")), "spawning");
+                        LifeTimeTracker.printDetail(ctx.getSource(), IdentifierArgument.getId(ctx, "entity_type"), "spawning");
                         return 1;
                     }))
                     .then(Commands.literal("removal").executes(ctx -> {
-                        LifeTimeTracker.printDetail(ctx.getSource(), parseEntityId(StringArgument.getString(ctx, "entity_type")), "removal");
+                        LifeTimeTracker.printDetail(ctx.getSource(), IdentifierArgument.getId(ctx, "entity_type"), "removal");
                         return 1;
                     }))
                     .then(Commands.literal("lifetime").executes(ctx -> {
-                        LifeTimeTracker.printDetail(ctx.getSource(), parseEntityId(StringArgument.getString(ctx, "entity_type")), "lifetime");
+                        LifeTimeTracker.printDetail(ctx.getSource(), IdentifierArgument.getId(ctx, "entity_type"), "lifetime");
                         return 1;
                     })))
         );
@@ -147,9 +158,5 @@ public final class TickInspectorCommands {
                         return 1;
                     }))
         );
-    }
-
-    private static @NotNull Identifier parseEntityId(@NotNull String raw) {
-        return raw.contains(":") ? Identifier.parse(raw) : Identifier.withDefaultNamespace(raw);
     }
 }

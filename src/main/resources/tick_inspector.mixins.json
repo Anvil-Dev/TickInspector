@@ -4,6 +4,7 @@
   "package": "dev.anvilcraft.rg.tickinspector.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "ChunkMapAccessor",
     "LevelTicksMixin",
     "ServerLevelMixin"
   ],

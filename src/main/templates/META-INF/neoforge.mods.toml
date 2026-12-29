@@ -34,7 +34,7 @@ ordering = "NONE"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
-modId = "anvillib"
+modId = "anvillib_network"
 type = "required"
 versionRange = "[2.0.0,)"
 ordering = "NONE"

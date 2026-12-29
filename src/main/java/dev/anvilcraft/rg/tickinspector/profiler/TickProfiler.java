@@ -62,6 +62,7 @@ public final class TickProfiler {
         targetSource = source;
         totalTicks = Math.clamp(ticks, 1, 72000);
         remainingTicks = totalTicks;
+        serverTickStartNs = 0L;
         totalServerNs = 0L;
         LEVEL_START_NS.clear();
         LEVEL_TOTAL_NS.clear();
@@ -81,14 +82,14 @@ public final class TickProfiler {
     }
 
     public static void onLevelTickPre(@NotNull LevelTickEvent.Pre event) {
-        if (currentMode == Mode.NONE) return;
+        if (currentMode == Mode.NONE || serverTickStartNs == 0L) return;
         if (event.getLevel() instanceof ServerLevel level) {
             LEVEL_START_NS.put(level.dimension().identifier(), System.nanoTime());
         }
     }
 
     public static void onLevelTickPost(@NotNull LevelTickEvent.Post event) {
-        if (currentMode == Mode.NONE) return;
+        if (currentMode == Mode.NONE || serverTickStartNs == 0L) return;
         if (event.getLevel() instanceof ServerLevel level) {
             Identifier dim = level.dimension().identifier();
             Long start = LEVEL_START_NS.remove(dim);
@@ -128,14 +129,19 @@ public final class TickProfiler {
                 server.getTickCount()
             );
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                PacketDistributor.sendToPlayer(player, pkt);
+                if (player.connection.hasChannel(MsptMetricsSyncPacket.TYPE)) {
+                    PacketDistributor.sendToPlayer(player, pkt);
+                }
             }
         }
 
         if (currentMode == Mode.NONE) return;
-        if (serverTickStartNs > 0L) {
-            totalServerNs += (System.nanoTime() - serverTickStartNs);
+        if (serverTickStartNs == 0L) {
+            // Skip the partial tick in which /profile was executed so every sampled tick is complete
+            return;
         }
+        totalServerNs += (System.nanoTime() - serverTickStartNs);
+        serverTickStartNs = 0L;
 
         remainingTicks--;
         if (remainingTicks <= 0) {
@@ -209,6 +215,7 @@ public final class TickProfiler {
         currentMode = Mode.NONE;
         targetSource = null;
         remainingTicks = 0;
+        serverTickStartNs = 0L;
         LEVEL_START_NS.clear();
         LEVEL_TOTAL_NS.clear();
         LEVEL_ENTITY_SAMPLES.clear();
