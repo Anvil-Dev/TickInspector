@@ -3,6 +3,7 @@ package dev.anvilcraft.rg.tickinspector.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.anvilcraft.rg.api.RGValidator;
+import dev.anvilcraft.rg.api.server.TranslationUtil;
 import dev.anvilcraft.rg.tickinspector.TickInspectorServerRules;
 import dev.anvilcraft.rg.tickinspector.lifetime.LifeTimeTracker;
 import dev.anvilcraft.rg.tickinspector.profiler.TickProfiler;
@@ -74,29 +75,32 @@ public final class TickInspectorCommands {
                 .then(Commands.literal("tracking")
                     .then(Commands.literal("start").executes(ctx -> {
                         LifeTimeTracker.start(ctx.getSource().getServer().getTickCount());
-                        ctx.getSource().sendSuccess(() -> Component.literal("LifeTime tracking started.").withStyle(ChatFormatting.GREEN), false);
+                        ctx.getSource().sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.lifetime.started").withStyle(ChatFormatting.GREEN), false);
                         return 1;
                     }))
                     .then(Commands.literal("stop").executes(ctx -> {
                         LifeTimeTracker.stop();
-                        ctx.getSource().sendSuccess(() -> Component.literal("LifeTime tracking stopped.").withStyle(ChatFormatting.YELLOW), false);
+                        ctx.getSource().sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.lifetime.stopped").withStyle(ChatFormatting.YELLOW), false);
                         return 1;
                     }))
                     .then(Commands.literal("restart").executes(ctx -> {
                         LifeTimeTracker.start(ctx.getSource().getServer().getTickCount());
-                        ctx.getSource().sendSuccess(() -> Component.literal("LifeTime tracking restarted.").withStyle(ChatFormatting.GREEN), false);
+                        ctx.getSource().sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.lifetime.restarted").withStyle(ChatFormatting.GREEN), false);
                         return 1;
                     })))
                 .then(Commands.literal("realtime").executes(ctx -> {
                     boolean rt = LifeTimeTracker.toggleRealtime();
-                    ctx.getSource().sendSuccess(() -> Component.literal("LifeTime rate mode: " + (rt ? "realtime" : "gametime"))
+                    Component mode = TranslationUtil.trans(
+                        rt ? "tick_inspector.command.mode.realtime" : "tick_inspector.command.mode.gametime"
+                    );
+                    ctx.getSource().sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.lifetime.mode", mode)
                         .withStyle(ChatFormatting.AQUA), false);
                     return 1;
                 }))
                 .then(Commands.literal("filter")
                     .then(Commands.literal("clear").executes(ctx -> {
                         LifeTimeTracker.clearFilter(null);
-                        ctx.getSource().sendSuccess(() -> Component.literal("Cleared all lifetime filters.").withStyle(ChatFormatting.YELLOW), false);
+                        ctx.getSource().sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.lifetime.filter.cleared_all").withStyle(ChatFormatting.YELLOW), false);
                         return 1;
                     }))
                     .then(Commands.argument("entity_type", IdentifierArgument.id())
@@ -104,13 +108,13 @@ public final class TickInspectorCommands {
                         .then(Commands.literal("set").executes(ctx -> {
                             Identifier id = IdentifierArgument.getId(ctx, "entity_type");
                             LifeTimeTracker.setFilter(id);
-                            ctx.getSource().sendSuccess(() -> Component.literal("Added lifetime filter: " + id).withStyle(ChatFormatting.GREEN), false);
+                            ctx.getSource().sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.lifetime.filter.added", id.toString()).withStyle(ChatFormatting.GREEN), false);
                             return 1;
                         }))
                         .then(Commands.literal("clear").executes(ctx -> {
                             Identifier id = IdentifierArgument.getId(ctx, "entity_type");
                             LifeTimeTracker.clearFilter(id);
-                            ctx.getSource().sendSuccess(() -> Component.literal("Removed lifetime filter: " + id).withStyle(ChatFormatting.YELLOW), false);
+                            ctx.getSource().sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.lifetime.filter.removed", id.toString()).withStyle(ChatFormatting.YELLOW), false);
                             return 1;
                         }))))
                 .then(Commands.argument("entity_type", IdentifierArgument.id())
@@ -145,7 +149,7 @@ public final class TickInspectorCommands {
                         manager.stopSprinting(ctx.getSource());
                         return 1;
                     }
-                    ctx.getSource().sendFailure(Component.literal("No active tick warp to stop."));
+                    ctx.getSource().sendFailure(TranslationUtil.trans("tick_inspector.command.tickwarp.none"));
                     return 0;
                 }))
                 .then(Commands.argument("ticks", IntegerArgument.integer(1, 720000))
@@ -153,7 +157,7 @@ public final class TickInspectorCommands {
                         int ticks = IntegerArgument.getInteger(ctx, "ticks");
                         ServerTickRateManager manager = ctx.getSource().getServer().tickRateManager();
                         manager.requestGameToSprint(ticks);
-                        ctx.getSource().sendSuccess(() -> Component.literal("Warping " + ticks + " ticks...")
+                        ctx.getSource().sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.tickwarp.started", String.valueOf(ticks))
                             .withStyle(ChatFormatting.GREEN), false);
                         return 1;
                     }))

@@ -1,5 +1,6 @@
 package dev.anvilcraft.rg.tickinspector.lifetime;
 
+import dev.anvilcraft.rg.api.server.TranslationUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -138,16 +139,21 @@ public final class LifeTimeTracker {
 
     public static void printSummary(@NotNull CommandSourceStack source) {
         double hours = getElapsedHours();
-        source.sendSuccess(() -> Component.literal(String.format(
-            Locale.ROOT,
-            "LifeTime Tracker [%s | %s | %.2f min]:",
-            tracking ? "RUNNING" : "STOPPED",
-            realtimeMode ? "realtime" : "gametime",
-            hours * 60.0
-        )).withStyle(ChatFormatting.GOLD), false);
+        Component state = TranslationUtil.trans(
+            tracking ? "tick_inspector.command.state.running" : "tick_inspector.command.state.stopped"
+        );
+        Component mode = TranslationUtil.trans(
+            realtimeMode ? "tick_inspector.command.mode.realtime" : "tick_inspector.command.mode.gametime"
+        );
+        source.sendSuccess(() -> TranslationUtil.trans(
+            "tick_inspector.command.lifetime.summary.header",
+            state,
+            mode,
+            String.format(Locale.ROOT, "%.2f", hours * 60.0)
+        ).withStyle(ChatFormatting.GOLD), false);
 
         if (STATS.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("  (no entity data recorded yet)").withStyle(ChatFormatting.GRAY), false);
+            source.sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.lifetime.summary.empty").withStyle(ChatFormatting.GRAY), false);
             return;
         }
 
@@ -158,49 +164,56 @@ public final class LifeTimeTracker {
                 EntityStats s = entry.getValue();
                 double spawnRate = hours > 0 ? s.totalSpawns / hours : 0.0;
                 double removalRate = hours > 0 ? s.totalRemovals / hours : 0.0;
-                source.sendSuccess(() -> Component.literal(String.format(
-                    Locale.ROOT,
-                    " - %s: +%d (%.0f/h) | -%d (%.0f/h) | avg life: %.1f gt",
-                    entry.getKey(), s.totalSpawns, spawnRate, s.totalRemovals, removalRate, s.avgLifetime()
-                )).withStyle(ChatFormatting.AQUA), false);
+                source.sendSuccess(() -> TranslationUtil.trans(
+                    "tick_inspector.command.lifetime.summary.row",
+                    entry.getKey().toString(),
+                    String.valueOf(s.totalSpawns),
+                    String.format(Locale.ROOT, "%.0f", spawnRate),
+                    String.valueOf(s.totalRemovals),
+                    String.format(Locale.ROOT, "%.0f", removalRate),
+                    String.format(Locale.ROOT, "%.1f", s.avgLifetime())
+                ).withStyle(ChatFormatting.AQUA), false);
             });
     }
 
     public static void printDetail(@NotNull CommandSourceStack source, @NotNull Identifier typeId, @Nullable String section) {
         EntityStats s = STATS.get(typeId);
         if (s == null) {
-            source.sendFailure(Component.literal("No lifetime data recorded for " + typeId));
+            source.sendFailure(TranslationUtil.trans("tick_inspector.command.lifetime.detail.none", typeId.toString()));
             return;
         }
         double hours = getElapsedHours();
-        source.sendSuccess(() -> Component.literal("LifeTime Detail for " + typeId + ":").withStyle(ChatFormatting.GOLD), false);
+        source.sendSuccess(() -> TranslationUtil.trans("tick_inspector.command.lifetime.detail.header", typeId.toString()).withStyle(ChatFormatting.GOLD), false);
 
         if (section == null || section.equals("spawning")) {
-            source.sendSuccess(() -> Component.literal(String.format(
-                Locale.ROOT, "  Spawning: %d total (%.1f/h)", s.totalSpawns, hours > 0 ? s.totalSpawns / hours : 0.0
-            )).withStyle(ChatFormatting.GREEN), false);
+            source.sendSuccess(() -> TranslationUtil.trans(
+                "tick_inspector.command.lifetime.detail.spawning",
+                String.valueOf(s.totalSpawns),
+                String.format(Locale.ROOT, "%.1f", hours > 0 ? s.totalSpawns / hours : 0.0)
+            ).withStyle(ChatFormatting.GREEN), false);
             s.spawnReasons.forEach((reason, count) -> source.sendSuccess(() -> Component.literal(
                 "    - " + reason + ": " + count
             ).withStyle(ChatFormatting.GRAY), false));
         }
 
         if (section == null || section.equals("removal")) {
-            source.sendSuccess(() -> Component.literal(String.format(
-                Locale.ROOT, "  Removal: %d total (%.1f/h)", s.totalRemovals, hours > 0 ? s.totalRemovals / hours : 0.0
-            )).withStyle(ChatFormatting.RED), false);
+            source.sendSuccess(() -> TranslationUtil.trans(
+                "tick_inspector.command.lifetime.detail.removal",
+                String.valueOf(s.totalRemovals),
+                String.format(Locale.ROOT, "%.1f", hours > 0 ? s.totalRemovals / hours : 0.0)
+            ).withStyle(ChatFormatting.RED), false);
             s.removalReasons.forEach((reason, count) -> source.sendSuccess(() -> Component.literal(
                 "    - " + reason + ": " + count
             ).withStyle(ChatFormatting.GRAY), false));
         }
 
         if (section == null || section.equals("lifetime")) {
-            source.sendSuccess(() -> Component.literal(String.format(
-                Locale.ROOT,
-                "  Lifetime (gt): min=%d | avg=%.1f | max=%d",
-                s.minLifetime == Long.MAX_VALUE ? 0 : s.minLifetime,
-                s.avgLifetime(),
-                s.maxLifetime
-            )).withStyle(ChatFormatting.YELLOW), false);
+            source.sendSuccess(() -> TranslationUtil.trans(
+                "tick_inspector.command.lifetime.detail.lifetime",
+                String.valueOf(s.minLifetime == Long.MAX_VALUE ? 0 : s.minLifetime),
+                String.format(Locale.ROOT, "%.1f", s.avgLifetime()),
+                String.valueOf(s.maxLifetime)
+            ).withStyle(ChatFormatting.YELLOW), false);
         }
     }
 

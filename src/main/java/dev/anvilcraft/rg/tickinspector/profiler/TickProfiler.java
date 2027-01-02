@@ -1,5 +1,6 @@
 package dev.anvilcraft.rg.tickinspector.profiler;
 
+import dev.anvilcraft.rg.api.server.TranslationUtil;
 import dev.anvilcraft.rg.tickinspector.TickInspectorServerRules;
 import dev.anvilcraft.rg.tickinspector.network.MsptMetricsSyncPacket;
 import net.minecraft.ChatFormatting;
@@ -55,7 +56,7 @@ public final class TickProfiler {
 
     public static boolean start(@NotNull CommandSourceStack source, @NotNull Mode mode, int ticks) {
         if (currentMode != Mode.NONE) {
-            source.sendFailure(Component.literal("A profile session is already running (" + remainingTicks + " ticks left)."));
+            source.sendFailure(TranslationUtil.trans("tick_inspector.command.profile.already_running", String.valueOf(remainingTicks)));
             return false;
         }
         currentMode = mode;
@@ -69,8 +70,10 @@ public final class TickProfiler {
         LEVEL_ENTITY_SAMPLES.clear();
         LEVEL_CHUNK_SAMPLES.clear();
         ENTITY_TYPE_COUNTS.clear();
-        source.sendSuccess(() -> Component.literal(
-            "Started " + mode.name().toLowerCase(Locale.ROOT) + " profiling for " + totalTicks + " ticks..."
+        source.sendSuccess(() -> TranslationUtil.trans(
+            "tick_inspector.command.profile.started",
+            mode.name().toLowerCase(Locale.ROOT),
+            String.valueOf(totalTicks)
         ).withStyle(ChatFormatting.GRAY), false);
         return true;
     }
@@ -163,11 +166,12 @@ public final class TickProfiler {
         double estTps = avgMspt <= 0.0 ? targetRate : Math.min(targetRate, 1000.0 / avgMspt);
 
         if (mode == Mode.HEALTH) {
-            source.sendSuccess(() -> Component.literal(String.format(
-                Locale.ROOT,
-                "Average tick time: %.3f ms (%.1f TPS) over %d ticks",
-                avgMspt, estTps, sampled
-            )).withStyle(ChatFormatting.GOLD), false);
+            source.sendSuccess(() -> TranslationUtil.trans(
+                "tick_inspector.command.profile.health.header",
+                String.format(Locale.ROOT, "%.3f", avgMspt),
+                String.format(Locale.ROOT, "%.1f", estTps),
+                String.valueOf(sampled)
+            ).withStyle(ChatFormatting.GOLD), false);
 
             long levelsNs = 0L;
             for (Map.Entry<Identifier, Long> entry : LEVEL_TOTAL_NS.entrySet()) {
@@ -177,36 +181,37 @@ public final class TickProfiler {
                 double dimMs = (ns / 1_000_000.0) / sampled;
                 double avgEntities = LEVEL_ENTITY_SAMPLES.getOrDefault(dim, 0L) / (double) sampled;
                 double avgChunks = LEVEL_CHUNK_SAMPLES.getOrDefault(dim, 0L) / (double) sampled;
-                source.sendSuccess(() -> Component.literal(String.format(
-                    Locale.ROOT,
-                    " - %s: %.3f ms/t (%.1f entities, %.0f loaded chunks)",
-                    dim, dimMs, avgEntities, avgChunks
-                )).withStyle(ChatFormatting.AQUA), false);
+                source.sendSuccess(() -> TranslationUtil.trans(
+                    "tick_inspector.command.profile.health.dim",
+                    dim.toString(),
+                    String.format(Locale.ROOT, "%.3f", dimMs),
+                    String.format(Locale.ROOT, "%.1f", avgEntities),
+                    String.format(Locale.ROOT, "%.0f", avgChunks)
+                ).withStyle(ChatFormatting.AQUA), false);
             }
 
             double overheadMs = Math.max(0.0, (totalServerNs - levelsNs) / 1_000_000.0 / sampled);
-            source.sendSuccess(() -> Component.literal(String.format(
-                Locale.ROOT,
-                " - Network / Autosave / Overhead: %.3f ms/t",
-                overheadMs
-            )).withStyle(ChatFormatting.GRAY), false);
+            source.sendSuccess(() -> TranslationUtil.trans(
+                "tick_inspector.command.profile.health.overhead",
+                String.format(Locale.ROOT, "%.3f", overheadMs)
+            ).withStyle(ChatFormatting.GRAY), false);
         } else if (mode == Mode.ENTITIES) {
-            source.sendSuccess(() -> Component.literal(String.format(
-                Locale.ROOT,
-                "Top entities over %d ticks (avg MSPT: %.3f ms):",
-                sampled, avgMspt
-            )).withStyle(ChatFormatting.GOLD), false);
+            source.sendSuccess(() -> TranslationUtil.trans(
+                "tick_inspector.command.profile.entities.header",
+                String.valueOf(sampled),
+                String.format(Locale.ROOT, "%.3f", avgMspt)
+            ).withStyle(ChatFormatting.GOLD), false);
 
             ENTITY_TYPE_COUNTS.entrySet().stream()
                 .sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder()))
                 .limit(15)
                 .forEach(entry -> {
                     double avgCount = entry.getValue() / (double) sampled;
-                    source.sendSuccess(() -> Component.literal(String.format(
-                        Locale.ROOT,
-                        " - %s: %.1f avg/tick",
-                        entry.getKey(), avgCount
-                    )).withStyle(ChatFormatting.YELLOW), false);
+                    source.sendSuccess(() -> TranslationUtil.trans(
+                        "tick_inspector.command.profile.entities.row",
+                        entry.getKey(),
+                        String.format(Locale.ROOT, "%.1f", avgCount)
+                    ).withStyle(ChatFormatting.YELLOW), false);
                 });
         }
     }
